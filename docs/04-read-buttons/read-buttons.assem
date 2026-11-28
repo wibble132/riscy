@@ -303,43 +303,162 @@ _same_direction:
 0518  RET                                           [67,80,00,00]
 
 
+### ATTEMPT 2 OF ROTARY_CHECK
+
+rotary_check: (x10: direction indicator, x11: prev value, x12: current value) -> (x10: new direction indicator, x11: LED change)
+0480  ADDI x5,x0,0x001                              [93,02,10,00]
+0484  ADDI x6,x0,0x002                              [13,03,20,00]
+0488  ADDI x7,x0,x0003                              [93,03,30,00]
+# a0 == 0?
+_step0:                                                            Iiiiiii2_22221111_1***iiii_I1100011
+048C  BNE x11,x0,_step1(+0x014)                     [63,9A,05,00]  00000000_00000101_10011010_01100011
+0490  BEQ x12,x0,_0_0(04E0,+0x050)                  [63,08,06,04]  00000100_00000110_00001000_01100011
+0494  BEQ x12,x5,_1_0(04EC,+0x058)                  [63,0C,56,04]  00000100_01010110_00001100_01100011
+0498  BEQ x12,x6,_0_0(04E0,+0x048)                  [63,04,66,04]  00000100_01100110_00000100_01100011
+049C  BEQ x12,x7,_-1_0(04F8,+0x5C)                  [63,0E,76,04]  00000100_01110110_00001110_01100011
+# a1 == 1?
+_step1:
+04A0  BNE x11,x5,_step2(+0x014)                     [63,9A,55,00]  00000000_01010101_10011010_01100011
+04A4  BEQ x12,x0,_check_1(0504,+060)                [63,00,06,06]  00000110_00000110_00000000_01100011
+04A8  BEQ x12,x5,__0(04E4,+0x03C)                   [63,0E,56,02]  00000010_01010110_00001110_01100011
+04AC  BEQ x12,x6,__0(    ,+0x038)                   [63,0C,66,02]  00000010_01100110_00001100_01100011
+04B0  BEQ x12,x7,_0_0(04E0,+0x030)                  [63,08,76,02]  00000010_01110110_00001000_01100011
+# a1 == 2?
+_step2:
+04B4  BNE x11,x6,_step3(+0x014)                     [63,9A,65,00]  00000000_01100101_10011010_01100011
+04B8  BEQ x12,x0,_0_0(04E0,+0x028)                  [63,04,06,02]  00000010_00000110_00000100_01100011
+04BC  BEQ x12,x5,__0(04E4,+0x028)                   [63,04,56,02]  00000010_01010110_00000100_01100011
+04C0  BEQ x12,x6,__0(    ,+0x024)                   [63,02,66,02]  00000010_01100110_00000010_01100011
+04C4  BEQ x12,x7,__0(    ,+0x020)                   [63,00,76,02]  00000010_01110110_00000000_01100011
+# a1 == 3?
+_step3:
+04C8  BNE x11,x7,_0_0(+0x018)                       [63,9C,75,00]  00000000_01110101_10011100_01100011
+04CC  BEQ x12,x0,_check_2(0514,0x048)               [63,04,06,04]  00000100_00000110_00000100_01100011
+04D0  BEQ x12,x5,_0_0(+0x010)                       [63,08,56,00]  00000000_01010110_00001000_01100011
+04D4  BEQ x12,x6,__0(+0x010)                        [63,08,66,00]  00000000_01100110_00001000_01100011
+04D8  BEQ x12,x7,__0(+0x00C)                        [63,06,76,00]  00000000_01110110_00000110_01100011
+
+04DC  ADDI x0,x0,0x000  (NOP)
+
+# ret simple values
+_0_0:
+04E0  ADDI x10,x0,0x000                             [13,05,00,00]
+__0:
+04E4  ADDI x11,x0,0x000                             [93,05,00,00]
+04E8  RET                                           [67,80,00,00]
+_1_0:
+04EC  ADDI x10,x0,0x001                             [13,05,10,00]
+04F0  ADDI x11,x0,0x000                             [93,05,00,00]
+04F4  RET                                           [67,80,00,00]
+_-1_0:
+04F8  ADDI x10,x0,0xFFF                             [13,05,F0,FF]
+04FC  ADDI x11,x0,0x000                             [93,05,00,00]
+0500  RET                                           [67,80,00,00]
+_check_1:
+0504  BEQ x10,x5,_0_0(-0x24,+0x1FDC)                [E3,0E,55,FC]  11111100_01010101_00001110_11100011
+0508  ADDI x10,x0,0x000                             [13,05,00,00]
+050C  ADDI x11,x0,0xFFF                             [93,05,F0,00]
+0510  RET                                           [67,80,00,00]
+_check_2:
+0514  BNE x10,x5,_0_0(-0x34,+0x1FCC)                [E3,16,55,FC]  11111100_01010101_00010110_11100011
+0518  ADDI x10,x0,0x000                             [13,05,00,00]
+051C  ADDI x11,x0,0x001                             [93,05,10,00]
+0520  RET                                           [67,80,00,00]
+
+
+
+
+# LED Setup (pulled out of main since it was a lot
+
+init_pins: () -> ()
+0600  NOP
+      # Init GPIO 0 as output
+0604  ADDI x10,x0,0                                 [13,05,00,00]  1iiiiiii_iiiIiiii_iiiidddd_d1101111
+0608  JAL x1,setup_pin(->0200, 0x1FFBF8)            [EF,00,80,1F]  TODO -- ALL THE JUMPS HERE ARE WRONG 
+060C  ADDI x10,x0,0                                 [13,05,00,00]
+0610  ADDI x11,x0,1                                 [93,05,10,00]
+0614  JAL x1,set_direction(->0280, 0x1FFC6C)        [EF,00,C0,26]
+      # INIT GPIO 20 as input
+0618  ADDI x10,x0,0x014                             [13,05,40,01]
+061C  JAL x1,setup_pin(->0200, 0x1FFBE4)            [EF,00,40,1E]
+0620  ADDI x10,x0,0x014                             [13,05,40,01]
+0624  ADDI x11,x0,0x000                             [93,05,00,00]
+0628  JAL x1,set_direction(->0280, 0x1FFC58)        [EF,00,80,25]
+      # INIT GPIO 21 as input
+062C  ADDI x10,x0,0x015                             [13,05,50,01]
+0630  JAL x1,setup_pin(->0200, 0x1FFBD0)            [EF,00,00,1D]
+0634  ADDI x10,x0,0x015                             [13,05,50,01]
+0638  ADDI x11,x0,0x000                             [93,05,00,00]
+063C  JAL x1,set_direction(->0280, 0x1FFC44)        [EF,00,40,24]
+      # Init GPIO 16 as input
+0640  ADDI x10,x0,0x010                             [13,05,00,01]
+0644  JAL x1,setup_pin(->0200, 0x1FFBBC)            [EF,00,C0,1B]
+0648  ADDI x10,x0,0x010                             [13,05,00,01]
+064C  ADDI x11,x0,0x000                             [93,05,00,00]
+0650  JAL x1,set_direction(->0280, 0x1FFC30)        [EF,00,00,23]
+      # Init GPIO 17 as input 
+0654  ADDI x10,x0,0x011                             [13,05,10,01]
+0658  JAL x1,setup_pin(->0200, 0x1FFBA8)            [EF,00,80,1A]
+065C  ADDI x10,x0,0x011                             [13,05,10,01]
+0660  ADDI x11,x0,0x000                             [93,05,00,00]
+0664  JAL x1,set_direction(->0280, 0x1FFC1C)        [EF,00,C0,21]
+      # Init GPIO 2,3,4,5 as outputs
+0668  ADDI x10,x0,0x002                             [13,05,10,01]
+066C  JAL x1,setup_pin(->0200, 0x1FFB94)            [EF,00,80,1A]
+0670  ADDI x10,x0,0x002                             [13,05,10,01]
+0674  ADDI x11,x0,0x001                             [93,05,00,00]
+0678  JAL x1,set_direction(->0280, 0x1FFC08)        [EF,00,C0,21]
+067C  ADDI x10,x0,0x003                             [13,05,10,01]
+0680  JAL x1,setup_pin(->0200, 0x1FFB80)            [EF,00,80,1A]
+0684  ADDI x10,x0,0x003                             [13,05,10,01]
+0688  ADDI x11,x0,0x001                             [93,05,00,00]
+068C  JAL x1,set_direction(->0280, 0x1FFBF4)        [EF,00,C0,21]
+0690  ADDI x10,x0,0x004                             [13,05,10,01]
+0694  JAL x1,setup_pin(->0200, 0x1FFB6C)            [EF,00,80,1A]
+0698  ADDI x10,x0,0x004                             [13,05,10,01]
+069C  ADDI x11,x0,0x001                             [93,05,00,00]
+06A0  JAL x1,set_direction(->0280, 0x1FFBE0)        [EF,00,C0,21]
+06A4  ADDI x10,x0,0x005                             [13,05,10,01]
+06A8  JAL x1,setup_pin(->0200, 0x1FFB58)            [EF,00,80,1A]
+06AC  ADDI x10,x0,0x005                             [13,05,10,01]
+06B0  ADDI x11,x0,0x001                             [93,05,00,00]
+06B4  JAL x1,set_direction(->0280, 0x1FFBCC)        [EF,00,C0,21]
+06B8  RET
+
+
+
+
+
 ## Actual main
 main: (assume nothing is initialised)
-  # Set stack pointer to RAM_BASE(0x2000_0000) + 0x1000 (4K of stack) (have 512K I can use, so could increase)
+  # Set stack pointer to RAM_BASE(0x2000_0000) + 0x1000 (4K of stack) (have 512K total memory I can use, so could increase as needed)
 0000  LUI x2,0x20001                                [37,11,00,20]
-     
 
-      # Init GPIO 0 as output
-0004  ADDI x10,x0,0                                 [13,05,00,00]
-0008  JAL x1,setup_pin(->0200, 0x0001F8)            [EF,00,80,1F]
-000C  ADDI x10,x0,0                                 [13,05,00,00]
-0010  ADDI x11,x0,1                                 [93,05,10,00]
-0014  JAL x1,set_direction(->0280, 0x00026C)        [EF,00,C0,26]
-      # INIT GPIO 20 as input
-0018  ADDI x10,x0,0x014                             [13,05,40,01]
-001C  JAL x1,setup_pin(->0200, 0x0001E4)            [EF,00,40,1E]
-0020  ADDI x10,x0,0x014                             [13,05,40,01]
-0024  ADDI x11,x0,0x000                             [93,05,00,00]
-0028  JAL x1,set_direction(->0280, 0x000258)        [EF,00,80,25]
-      # INIT GPIO 21 as input
-002C  ADDI x10,x0,0x015                             [13,05,50,01]
-0030  JAL x1,setup_pin(->0200, 0x0001D0)            [EF,00,00,1D]
-0034  ADDI x10,x0,0x015                             [13,05,50,01]
-0038  ADDI x11,x0,0x000                             [93,05,00,00]
-003C  JAL x1,set_direction(->0280, 0x000244)        [EF,00,40,24]
-      # Init GPIO 16 as input
-0040  ADDI x10,x0,0x010                             [13,05,00,01]
-0044  JAL x1,setup_pin(->0200, 0x0001B4)            [EF,00,C0,1B] [
-0048  ADDI x10,x0,0x010                             [13,05,00,01]
-004C  ADDI x11,x0,0x000                             [93,05,00,00]
-0050  JAL x1,set_direction(->0280, 0x000230)        [EF,00,00,23]
-      # Init GPIO 17 as input 
-0054  ADDI x10,x0,0x011                             [13,05,10,01]
-0058  JAL x1,setup_pin(->0200, 0x0001A8)            [EF,00,80,1A]
-005C  ADDI x10,x0,0x011                             [13,05,10,01]
-0060  ADDI x11,x0,0x000                             [93,05,00,00]
-0064  JAL x1,set_direction(->0280, 0x00021C)        [EF,00,C0,21]
-
+0004  JAL x1,
+0008  NOP
+000C  NOP
+0010  NOP
+0014  NOP
+0018  NOP
+001C  NOP
+0020  NOP
+0024  NOP
+0028  NOP
+002C  NOP
+0030  NOP
+0034  NOP
+0038  NOP
+003C  NOP
+0040  NOP
+0044  NOP
+0048  NOP
+004C  NOP
+0050  NOP
+0054  NOP
+0058  NOP
+005C  NOP
+0060  NOP
+0064  NOP                                           [13,00,00,00] 
 
 
     # x8: previous toggle button value
@@ -400,25 +519,27 @@ label1(0094):
   # previous_rotary_value(x19) = rotary_value(x22)
 00CC  ADDI x19,x22,0x000                            [93,09,0B,00]
   # if (rotary_led_change(x11/a1) != 0) {
-00D0  BEQ x11,x0,_end_if_rotary_change(->0F4, 0x0024)[63,82,05,02]
+00D0  BEQ x11,x0,_end_if_rotary_change(->0F8, 0x0028)[63,84,05,02] [
   # old_pin(x10/a0) = add(rotary_led_num(x21/s5), 1)
   # call set_pin(old_pin, 0)
 00D4  ADDI x10,x21,0x001                            [13,85,1A,00]
 00D8  ADDI x11,x0,0x000                             [93,05,00,00]
 00DC  JAL x1,set_pin(->0380, 0x2A4)                 [EF,00,40,2A]
   # rotary_led_num(x21/s5) = add(rotary_led_num(x21/s5), rotary_led_change(x23/s7))
-00E0  ADD x21,x21,x23                               [B3,85,75,01]
+00E0  ADD x21,x21,x23                               [B3,8A,7A,01]
   # rotary_led_num(x21/s5) = add(rotary_led_num(x21/s5), 4)
 00E4  ADDI x21,x21,0x004                            [93,8A,4A,00]
   # rotary_led_num(x21/s5) = and(rotary_led_num(x21/s5), 3)
 00E8  ANDI x21,x21,0x003                            [93,FA,3A,00]
   # new_pin(x10/a0) = add(rotary_led_num(x21/s5), 1)
   # call set_pin(new_pin(x10/a0), rotary_led_on(x20/s4))
-00EC  ADDI x11,x20,0x000                            [93,05,0A,00]
-00F0  JAL x1,set_pin(->0380, 0x0290)                [EF,00,00,29]
+00EC  ADDI x10,x21,0x001                            [13,85,1A,00]
+#00EC  ADDI x11,x20,0x000                            [93,05,0A,00]
+00F0  ADDI x11,x0,0x000                             [93,05,00,00]
+00F4  JAL x1,set_pin(->0380, 0x0290)                [EF,00,00,29]
   # }
 _end_if_rotary_change:
-00F4  JAL x0,main_loop(->0080,-74,0x1FFF8C)         [6F,F0,DF,F8]
+00F8  JAL x0,main_loop(->0080,-78,0x1FFF88)         [6F,F0,9F,F8]
 
 
 
